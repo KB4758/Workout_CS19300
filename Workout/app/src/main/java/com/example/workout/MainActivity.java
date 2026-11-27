@@ -2,11 +2,16 @@ package com.example.workout;
 
 import android.os.Bundle;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.LinearLayout;
 import android.widget.ArrayAdapter;
 import android.widget.AdapterView;
+import android.widget.ProgressBar;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.io.File;
@@ -16,24 +21,34 @@ import java.io.PrintWriter;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.TreeMap;
 import java.util.Date;
 import java.util.Locale;
 import java.text.SimpleDateFormat;
-import java.text.ParseException;
 
 public class MainActivity extends AppCompatActivity {
 
-    private Button addButton;
-    private Button addSetButton;
+    private Spinner exerciseSpinner;
 
-    private EditText exerciseInput;
-    private EditText categoryInput;
+    private EditText setsInput;
     private EditText weightInput;
     private EditText repsInput;
 
-    private Spinner exerciseSpinner;
-    private ProgressGraphView graph;
+    private Button startButton;
+    private Button nextButton;
+    private Button backButton;
+
+    private TextView setLabel;
+    private ProgressBar progressBar;
+
+    private LinearLayout setCountSection;
+    private LinearLayout setEntrySection;
+
+    private int totalSets;
+    private int currentSet;
+
+    private String workoutDate;
+
+    private ArrayList<String[]> pendingSets = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,16 +63,23 @@ public class MainActivity extends AppCompatActivity {
 
         createCsvFile("log.csv", "date,exercise,sets,weight,reps");
 
-        addButton = findViewById(R.id.addButton);
-        addSetButton = findViewById(R.id.addSetButton);
+        exerciseSpinner = findViewById(R.id.exerciseSpinner);
 
-        exerciseInput = findViewById(R.id.exerciseInput);
-        categoryInput = findViewById(R.id.categoryInput);
+        setsInput = findViewById(R.id.setsInput);
         weightInput = findViewById(R.id.weightInput);
         repsInput = findViewById(R.id.repsInput);
 
-        exerciseSpinner = findViewById(R.id.exerciseSpinner);
-        graph = findViewById(R.id.progressGraph);
+        startButton = findViewById(R.id.startButton);
+        nextButton = findViewById(R.id.nextButton);
+        backButton = findViewById(R.id.backButton);
+
+        setLabel = findViewById(R.id.setLabel);
+        progressBar = findViewById(R.id.progressBar);
+
+        setCountSection = findViewById(R.id.setCountSection);
+        setEntrySection = findViewById(R.id.setEntrySection);
+
+        loadExercises();
 
         exerciseSpinner.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
@@ -65,43 +87,255 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onItemSelected(AdapterView<?> parent,
                                                View view, int position, long id) {
-                        updateGraph();
+                        resetWorkout();
                     }
 
                     @Override
                     public void onNothingSelected(AdapterView<?> parent) {
-                        graph.setData(new TreeMap<>());
+                        resetWorkout();
                     }
                 });
 
-        loadExercises();
-
-        addButton.setOnClickListener(v -> {
-            addExercise();
+        startButton.setOnClickListener(v -> {
+            startWorkout();
         });
 
-        addSetButton.setOnClickListener(v -> {
-            addSet();
+        nextButton.setOnClickListener(v -> {
+            nextSet();
+        });
+
+        backButton.setOnClickListener(v -> {
+            previousSet();
+        });
+
+        setsInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                startWorkout();
+                return true;
+            }
+
+            return false;
+        });
+
+        weightInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_NEXT) {
+                repsInput.requestFocus();
+                return true;
+            }
+
+            return false;
+        });
+
+        repsInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                nextSet();
+                return true;
+            }
+
+            return false;
         });
     }
 
-    private void addExercise() {
-        String exercise = exerciseInput.getText().toString().trim();
-        String categories = categoryInput.getText().toString().trim();
-
-        if (exercise.isEmpty() || categories.isEmpty()
-                || exercise.contains(",") || exercise.contains("\"")
-                || categories.contains("\"")) {
+    private void startWorkout() {
+        if (exerciseSpinner.getSelectedItemPosition() <= 0
+                || currentSet > 0) {
             return;
         }
 
-        categories = categories.replaceAll("\\s*,\\s*", ";");
+        try {
+            totalSets = Integer.parseInt(
+                    setsInput.getText().toString());
 
-        if (addToCsv("exercises.csv", exercise + "," + categories)) {
-            exerciseInput.setText("");
-            categoryInput.setText("");
+            if (totalSets <= 0 || totalSets > 5) {
+                setsInput.setError("");
+                return;
+            }
 
-            loadExercises();
+        } catch (NumberFormatException e) {
+            setsInput.setError("Enter number of sets");
+            return;
+        }
+
+        currentSet = 1;
+        pendingSets.clear();
+
+        workoutDate = new SimpleDateFormat(
+                "yyyy-MM-dd", Locale.US).format(new Date());
+
+        exerciseSpinner.setEnabled(false);
+
+        setCountSection.setVisibility(View.GONE);
+        setEntrySection.setVisibility(View.VISIBLE);
+
+        progressBar.setMax(totalSets);
+
+        displaySet();
+    }
+
+    private void nextSet() {
+        if (currentSet == 0) {
+            return;
+        }
+
+        double weight;
+        int reps;
+
+        try {
+            weight = Double.parseDouble(
+                    weightInput.getText().toString());
+
+            if (weight < 0 || Double.isNaN(weight)
+                    || Double.isInfinite(weight)) {
+                weightInput.setError("Enter a valid weight");
+                weightInput.requestFocus();
+                return;
+            }
+
+        } catch (NumberFormatException e) {
+            weightInput.setError("Enter weight");
+            weightInput.requestFocus();
+            return;
+        }
+
+        try {
+            reps = Integer.parseInt(
+                    repsInput.getText().toString());
+
+            if (reps <= 0) {
+                repsInput.setError("Enter valid reps");
+                repsInput.requestFocus();
+                return;
+            }
+
+        } catch (NumberFormatException e) {
+            repsInput.setError("Enter reps");
+            repsInput.requestFocus();
+            return;
+        }
+
+        storeCurrentSet();
+
+        if (currentSet == totalSets) {
+            saveWorkout();
+        } else {
+            currentSet++;
+            displaySet();
+        }
+    }
+
+    private void previousSet() {
+        if (currentSet > 1) {
+            storeCurrentSet();
+            currentSet--;
+            displaySet();
+
+        } else if (currentSet == 1) {
+            int previousTotal = totalSets;
+
+            resetWorkout();
+
+            setsInput.setText(String.valueOf(previousTotal));
+            setsInput.requestFocus();
+            setsInput.selectAll();
+        }
+    }
+
+    private void storeCurrentSet() {
+        String[] set = {
+                weightInput.getText().toString(),
+                repsInput.getText().toString()
+        };
+
+        if (currentSet > pendingSets.size()) {
+            pendingSets.add(set);
+        } else {
+            pendingSets.set(currentSet - 1, set);
+        }
+    }
+
+    private void displaySet() {
+        weightInput.setError(null);
+        repsInput.setError(null);
+
+        if (currentSet <= pendingSets.size()) {
+            String[] set = pendingSets.get(currentSet - 1);
+
+            weightInput.setText(set[0]);
+            repsInput.setText(set[1]);
+        } else {
+            weightInput.setText("");
+            repsInput.setText("");
+        }
+
+        setLabel.setText("Set " + currentSet + " of " + totalSets);
+
+        progressBar.setProgress(currentSet - 1);
+
+        backButton.setEnabled(true);
+
+        if (currentSet == totalSets) {
+            nextButton.setText("Save Workout");
+        } else {
+            nextButton.setText("Next Set");
+        }
+
+        weightInput.requestFocus();
+        weightInput.setSelection(weightInput.getText().length());
+    }
+
+    private void saveWorkout() {
+        String exercise =
+                exerciseSpinner.getSelectedItem().toString();
+
+        String rows = "";
+
+        for (String[] set : pendingSets) {
+            rows += workoutDate + "," + exercise + ",1,"
+                    + set[0] + "," + set[1] + "\n";
+        }
+
+        if (addToCsv("log.csv", rows.trim())) {
+            hideKeyboard();
+            resetWorkout();
+        }
+    }
+
+    private void resetWorkout() {
+        currentSet = 0;
+        totalSets = 0;
+        workoutDate = null;
+
+        pendingSets.clear();
+
+        setsInput.setText("");
+        weightInput.setText("");
+        repsInput.setText("");
+
+        setsInput.setError(null);
+        weightInput.setError(null);
+        repsInput.setError(null);
+
+        progressBar.setProgress(0);
+        setLabel.setText("");
+
+        exerciseSpinner.setEnabled(true);
+
+        setEntrySection.setVisibility(View.GONE);
+
+        if (exerciseSpinner.getSelectedItemPosition() > 0) {
+            setCountSection.setVisibility(View.VISIBLE);
+        } else {
+            setCountSection.setVisibility(View.GONE);
+        }
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager keyboard =
+                (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+
+        if (keyboard != null) {
+            keyboard.hideSoftInputFromWindow(
+                    repsInput.getWindowToken(), 0);
         }
     }
 
@@ -109,7 +343,10 @@ public class MainActivity extends AppCompatActivity {
         File file = new File(getFilesDir(), "exercises.csv");
         ArrayList<String> exercises = new ArrayList<>();
 
+        exercises.add("Select an exercise");
+
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+
             br.readLine();
 
             String line;
@@ -134,97 +371,6 @@ public class MainActivity extends AppCompatActivity {
                 android.R.layout.simple_spinner_dropdown_item);
 
         exerciseSpinner.setAdapter(adapter);
-
-        updateGraph();
-    }
-
-    private void addSet() {
-        if (exerciseSpinner.getSelectedItem() == null) {
-            return;
-        }
-
-        String exercise = exerciseSpinner.getSelectedItem().toString();
-        String weight = weightInput.getText().toString().trim();
-        String reps = repsInput.getText().toString().trim();
-
-        try {
-            double weightValue = Double.parseDouble(weight);
-            int repsValue = Integer.parseInt(reps);
-
-            if (weightValue < 0 || repsValue <= 0
-                    || Double.isNaN(weightValue)
-                    || Double.isInfinite(weightValue)) {
-                return;
-            }
-
-        } catch (NumberFormatException e) {
-            return;
-        }
-
-        String date = new SimpleDateFormat(
-                "yyyy-MM-dd", Locale.US).format(new Date());
-
-        if (addToCsv("log.csv",
-                date + "," + exercise + ",1," + weight + "," + reps)) {
-
-            weightInput.setText("");
-            repsInput.setText("");
-
-            updateGraph();
-        }
-    }
-
-    private void updateGraph() {
-        TreeMap<Long, Double> data = new TreeMap<>();
-
-        if (exerciseSpinner.getSelectedItem() == null) {
-            graph.setData(data);
-            return;
-        }
-
-        String exercise = exerciseSpinner.getSelectedItem().toString();
-
-        File file = new File(getFilesDir(), "log.csv");
-
-        SimpleDateFormat format =
-                new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-
-        format.setLenient(false);
-
-        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
-            br.readLine();
-
-            String line;
-
-            while ((line = br.readLine()) != null) {
-                String[] parts = line.split(",");
-
-                if (parts.length >= 5 && parts[1].equals(exercise)) {
-                    try {
-                        long date = format.parse(parts[0]).getTime();
-                        double weight = Double.parseDouble(parts[3]);
-
-                        if (weight < 0 || Double.isNaN(weight)
-                                || Double.isInfinite(weight)) {
-                            continue;
-                        }
-
-                        if (!data.containsKey(date)
-                                || weight > data.get(date)) {
-                            data.put(date, weight);
-                        }
-
-                    } catch (ParseException | NumberFormatException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        graph.setData(data);
     }
 
     private void createCsvFile(String fileName, String content) {
