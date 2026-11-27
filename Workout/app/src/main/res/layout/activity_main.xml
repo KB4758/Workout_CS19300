@@ -51,4 +51,9 @@
         android:layout_height="wrap_content"
         android:text="Add Set" />
 
+    <com.example.workout.ProgressGraphView
+        android:id="@+id/progressGraph"
+        android:layout_width="match_parent"
+        android:layout_height="260dp" />
+
 </LinearLayout>
