@@ -26,4 +26,29 @@
         android:layout_height="wrap_content"
         android:text="Add Workout" />
 
+    <Spinner
+        android:id="@+id/exerciseSpinner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <EditText
+        android:id="@+id/weightInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Weight"
+        android:inputType="numberDecimal" />
+
+    <EditText
+        android:id="@+id/repsInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Reps"
+        android:inputType="number" />
+
+    <Button
+        android:id="@+id/addSetButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Add Set" />
+
 </LinearLayout>
