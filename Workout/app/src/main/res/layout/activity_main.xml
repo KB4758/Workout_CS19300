@@ -113,6 +113,15 @@
 
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/lastWorkoutText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:fontFamily="monospace"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
     </LinearLayout>
 
 </ScrollView>

@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.ArrayAdapter;
 import android.widget.AdapterView;
 import android.widget.ProgressBar;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.io.File;
@@ -38,6 +39,8 @@ public class MainActivity extends AppCompatActivity {
     private Button backButton;
 
     private TextView setLabel;
+    private TextView lastWorkoutText;
+
     private ProgressBar progressBar;
 
     private LinearLayout setCountSection;
@@ -74,6 +77,8 @@ public class MainActivity extends AppCompatActivity {
         backButton = findViewById(R.id.backButton);
 
         setLabel = findViewById(R.id.setLabel);
+        lastWorkoutText = findViewById(R.id.lastWorkoutText);
+
         progressBar = findViewById(R.id.progressBar);
 
         setCountSection = findViewById(R.id.setCountSection);
@@ -146,8 +151,8 @@ public class MainActivity extends AppCompatActivity {
             totalSets = Integer.parseInt(
                     setsInput.getText().toString());
 
-            if (totalSets <= 0 || totalSets > 5) {
-                setsInput.setError("");
+            if (totalSets <= 0) {
+                setsInput.setError("Enter a positive number");
                 return;
             }
 
@@ -295,9 +300,104 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (addToCsv("log.csv", rows.trim())) {
+
+            Toast.makeText(this, "Workout saved",
+                    Toast.LENGTH_SHORT).show();
+
             hideKeyboard();
             resetWorkout();
+
+        } else {
+
+            Toast.makeText(this, "Could not save workout",
+                    Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void updateLastWorkout() {
+        lastWorkoutText.setText("");
+
+        if (exerciseSpinner.getSelectedItemPosition() <= 0) {
+            lastWorkoutText.setVisibility(View.GONE);
+            return;
+        }
+
+        lastWorkoutText.setVisibility(View.VISIBLE);
+
+        String exercise =
+                exerciseSpinner.getSelectedItem().toString();
+
+        File file = new File(getFilesDir(), "log.csv");
+
+        String latestDate = "";
+        ArrayList<String[]> latestSets = new ArrayList<>();
+
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+
+            br.readLine();
+
+            String line;
+
+            while ((line = br.readLine()) != null) {
+                String[] parts = line.split(",");
+
+                if (parts.length != 5) {
+                    continue;
+                }
+
+                // Only include the selected exercise
+                if (!parts[1].equals(exercise)) {
+                    continue;
+                }
+
+                String date = parts[0];
+
+                if (!date.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                    continue;
+                }
+
+                // Clear older sets when a newer date is found
+                if (date.compareTo(latestDate) > 0) {
+                    latestDate = date;
+                    latestSets.clear();
+                }
+
+                if (date.equals(latestDate)) {
+                    latestSets.add(parts);
+                }
+            }
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            lastWorkoutText.setText("Could not load workout history");
+            return;
+        }
+
+        if (latestSets.isEmpty()) {
+            lastWorkoutText.setText("No previous workouts");
+            return;
+        }
+
+        String[] dateParts = latestDate.split("-");
+
+        String shortDate = Integer.parseInt(dateParts[1])
+                + "/" + Integer.parseInt(dateParts[2]);
+
+        String output = "Last Workout\n\n";
+
+        output += String.format(Locale.US,
+                "%-8s %-5s %-9s %s\n",
+                "Date", "Set", "Weight", "Reps");
+
+        for (int i = latestSets.size() - 1; i >= 0; i--) {
+            String[] set = latestSets.get(i);
+
+            output += String.format(Locale.US,
+                    "%-8s %-5d %-9s %s\n",
+                    shortDate, i + 1, set[3], set[4]);
+        }
+
+        lastWorkoutText.setText(output.trim());
     }
 
     private void resetWorkout() {
@@ -327,6 +427,8 @@ public class MainActivity extends AppCompatActivity {
         } else {
             setCountSection.setVisibility(View.GONE);
         }
+
+        updateLastWorkout();
     }
 
     private void hideKeyboard() {
