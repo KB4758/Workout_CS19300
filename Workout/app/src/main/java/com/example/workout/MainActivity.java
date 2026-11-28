@@ -6,6 +6,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.LinearLayout;
@@ -14,6 +15,7 @@ import android.widget.AdapterView;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.activity.OnBackPressedCallback;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -33,10 +35,15 @@ public class MainActivity extends AppCompatActivity {
     private EditText setsInput;
     private EditText weightInput;
     private EditText repsInput;
+    private EditText exerciseInput;
+    private EditText categoryInput;
 
     private Button startButton;
     private Button nextButton;
     private Button backButton;
+    private Button plusButton;
+    private Button addExerciseButton;
+    private ImageButton exerciseBackButton;
 
     private TextView setLabel;
     private TextView lastWorkoutText;
@@ -45,6 +52,8 @@ public class MainActivity extends AppCompatActivity {
 
     private LinearLayout setCountSection;
     private LinearLayout setEntrySection;
+    private LinearLayout logPage;
+    private LinearLayout addExercisePage;
 
     private int totalSets;
     private int currentSet;
@@ -52,6 +61,8 @@ public class MainActivity extends AppCompatActivity {
     private String workoutDate;
 
     private ArrayList<String[]> pendingSets = new ArrayList<>();
+
+    private OnBackPressedCallback pageBackCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,10 +82,15 @@ public class MainActivity extends AppCompatActivity {
         setsInput = findViewById(R.id.setsInput);
         weightInput = findViewById(R.id.weightInput);
         repsInput = findViewById(R.id.repsInput);
+        exerciseInput = findViewById(R.id.exerciseInput);
+        categoryInput = findViewById(R.id.categoryInput);
 
         startButton = findViewById(R.id.startButton);
         nextButton = findViewById(R.id.nextButton);
         backButton = findViewById(R.id.backButton);
+        plusButton = findViewById(R.id.plusButton);
+        addExerciseButton = findViewById(R.id.addExerciseButton);
+        exerciseBackButton = findViewById(R.id.exerciseBackButton);
 
         setLabel = findViewById(R.id.setLabel);
         lastWorkoutText = findViewById(R.id.lastWorkoutText);
@@ -83,6 +99,8 @@ public class MainActivity extends AppCompatActivity {
 
         setCountSection = findViewById(R.id.setCountSection);
         setEntrySection = findViewById(R.id.setEntrySection);
+        logPage = findViewById(R.id.logPage);
+        addExercisePage = findViewById(R.id.addExercisePage);
 
         loadExercises();
 
@@ -90,8 +108,7 @@ public class MainActivity extends AppCompatActivity {
                 new AdapterView.OnItemSelectedListener() {
 
                     @Override
-                    public void onItemSelected(AdapterView<?> parent,
-                                               View view, int position, long id) {
+                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                         resetWorkout();
                     }
 
@@ -112,6 +129,27 @@ public class MainActivity extends AppCompatActivity {
         backButton.setOnClickListener(v -> {
             previousSet();
         });
+
+        plusButton.setOnClickListener(v -> {
+            showAddExercisePage();
+        });
+
+        exerciseBackButton.setOnClickListener(v -> {
+            showLogPage();
+        });
+
+        addExerciseButton.setOnClickListener(v -> {
+            addExercise();
+        });
+
+        pageBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                showLogPage();
+            }
+        };
+
+        getOnBackPressedDispatcher().addCallback(this, pageBackCallback);
 
         setsInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -139,6 +177,97 @@ public class MainActivity extends AppCompatActivity {
 
             return false;
         });
+
+        exerciseInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_NEXT) {
+                categoryInput.requestFocus();
+                return true;
+            }
+
+            return false;
+        });
+
+        categoryInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                addExercise();
+                return true;
+            }
+
+            return false;
+        });
+    }
+
+    private void showAddExercisePage() {
+        hideKeyboard();
+
+        logPage.setVisibility(View.GONE);
+        addExercisePage.setVisibility(View.VISIBLE);
+
+        pageBackCallback.setEnabled(true);
+
+        exerciseInput.requestFocus();
+    }
+
+    private void showLogPage() {
+        hideKeyboard();
+
+        exerciseInput.setText("");
+        categoryInput.setText("");
+
+        exerciseInput.setError(null);
+        categoryInput.setError(null);
+
+        addExercisePage.setVisibility(View.GONE);
+        logPage.setVisibility(View.VISIBLE);
+
+        pageBackCallback.setEnabled(false);
+    }
+
+    private void addExercise() {
+        String exercise = exerciseInput.getText().toString().trim();
+        String categories = categoryInput.getText().toString().trim();
+
+        if (exercise.isEmpty() || exercise.contains(",")
+                || exercise.contains("\"")
+                || exercise.equalsIgnoreCase("Select an exercise")) {
+
+            exerciseInput.setError("Enter a valid exercise name");
+            return;
+        }
+
+        if (categories.isEmpty() || categories.contains("\"")) {
+            categoryInput.setError("Enter valid categories");
+            return;
+        }
+
+        // Check for duplicate exercises
+        for (int i = 1; i < exerciseSpinner.getCount(); i++) {
+            String existing =
+                    exerciseSpinner.getItemAtPosition(i).toString();
+
+            if (existing.equalsIgnoreCase(exercise)) {
+                exerciseInput.setError("Exercise already exists");
+                return;
+            }
+        }
+
+        categories = categories.replaceAll("\\s*,\\s*", ";");
+
+        if (addToCsv("exercises.csv", exercise + "," + categories)) {
+
+            showLogPage();
+
+            loadExercises();
+
+            exerciseSpinner.setSelection(exerciseSpinner.getCount() - 1);
+
+            Toast.makeText(this, "Exercise added",
+                    Toast.LENGTH_SHORT).show();
+
+        } else {
+            Toast.makeText(this, "Could not add exercise",
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void startWorkout() {
@@ -168,6 +297,7 @@ public class MainActivity extends AppCompatActivity {
                 "yyyy-MM-dd", Locale.US).format(new Date());
 
         exerciseSpinner.setEnabled(false);
+        plusButton.setEnabled(false);
 
         setCountSection.setVisibility(View.GONE);
         setEntrySection.setVisibility(View.VISIBLE);
@@ -341,12 +471,7 @@ public class MainActivity extends AppCompatActivity {
             while ((line = br.readLine()) != null) {
                 String[] parts = line.split(",");
 
-                if (parts.length != 5) {
-                    continue;
-                }
-
-                // Only include the selected exercise
-                if (!parts[1].equals(exercise)) {
+                if (parts.length != 5 || !parts[1].equals(exercise)) {
                     continue;
                 }
 
@@ -356,7 +481,6 @@ public class MainActivity extends AppCompatActivity {
                     continue;
                 }
 
-                // Clear older sets when a newer date is found
                 if (date.compareTo(latestDate) > 0) {
                     latestDate = date;
                     latestSets.clear();
@@ -419,6 +543,7 @@ public class MainActivity extends AppCompatActivity {
         setLabel.setText("");
 
         exerciseSpinner.setEnabled(true);
+        plusButton.setEnabled(true);
 
         setEntrySection.setVisibility(View.GONE);
 
@@ -437,7 +562,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (keyboard != null) {
             keyboard.hideSoftInputFromWindow(
-                    repsInput.getWindowToken(), 0);
+                    logPage.getWindowToken(), 0);
         }
     }
 
