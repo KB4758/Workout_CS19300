@@ -1,0 +1,25 @@
+package com.example.workout;
+
+import android.content.Context;
+import android.util.AttributeSet;
+import androidx.appcompat.widget.AppCompatAutoCompleteTextView;
+
+public class SearchableDropdown extends AppCompatAutoCompleteTextView {
+
+    public SearchableDropdown(Context context) {
+        super(context);
+    }
+
+    public SearchableDropdown(Context context, AttributeSet attrs) {
+        super(context, attrs);
+    }
+
+    public SearchableDropdown(Context context, AttributeSet attrs, int defStyleAttr) {
+        super(context, attrs, defStyleAttr);
+    }
+
+    @Override
+    public boolean enoughToFilter() {
+        return true;
+    }
+}

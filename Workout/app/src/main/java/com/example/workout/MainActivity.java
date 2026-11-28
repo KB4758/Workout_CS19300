@@ -5,15 +5,15 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.Spinner;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.LinearLayout;
 import android.widget.ArrayAdapter;
-import android.widget.AdapterView;
 import android.widget.ProgressBar;
 import android.widget.Toast;
+import android.text.TextWatcher;
+import android.text.Editable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.activity.OnBackPressedCallback;
 
@@ -30,7 +30,7 @@ import java.text.SimpleDateFormat;
 
 public class MainActivity extends AppCompatActivity {
 
-    private Spinner exerciseSpinner;
+    private SearchableDropdown exerciseSpinner;
 
     private EditText setsInput;
     private EditText weightInput;
@@ -61,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
     private String workoutDate;
 
     private ArrayList<String[]> pendingSets = new ArrayList<>();
+    private ArrayList<String> exercises = new ArrayList<>();
 
     private OnBackPressedCallback pageBackCallback;
 
@@ -104,19 +105,52 @@ public class MainActivity extends AppCompatActivity {
 
         loadExercises();
 
-        exerciseSpinner.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
+        // Open the exercise dropdown
+        exerciseSpinner.setOnClickListener(v -> {
+            String text = exerciseSpinner.getText().toString();
 
-                    @Override
-                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                        resetWorkout();
-                    }
+            ArrayAdapter<?> adapter =
+                    (ArrayAdapter<?>) exerciseSpinner.getAdapter();
 
-                    @Override
-                    public void onNothingSelected(AdapterView<?> parent) {
-                        resetWorkout();
-                    }
-                });
+            String filter = text;
+
+            if (getSelectedExercise() != null) {
+                exerciseSpinner.selectAll();
+                filter = "";
+            }
+
+            adapter.getFilter().filter(filter, count -> {
+                if (exerciseSpinner.hasFocus()
+                        && exerciseSpinner.isEnabled()
+                        && exerciseSpinner.isShown()
+                        && exerciseSpinner.getText().toString().equals(text)
+                        && count > 0) {
+
+                    exerciseSpinner.showDropDown();
+                }
+            });
+        });
+
+        // Update when the exercise input changes
+        exerciseSpinner.addTextChangedListener(new TextWatcher() {
+
+            @Override
+            public void beforeTextChanged(CharSequence s,
+                                          int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s,
+                                      int start, int before, int count) {
+                if (currentSet == 0) {
+                    resetWorkout();
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
 
         startButton.setOnClickListener(v -> {
             startWorkout();
@@ -195,9 +229,12 @@ public class MainActivity extends AppCompatActivity {
 
             return false;
         });
+
+        resetWorkout();
     }
 
     private void showAddExercisePage() {
+        exerciseSpinner.dismissDropDown();
         hideKeyboard();
 
         logPage.setVisibility(View.GONE);
@@ -229,22 +266,23 @@ public class MainActivity extends AppCompatActivity {
 
         if (exercise.isEmpty() || exercise.contains(",")
                 || exercise.contains("\"")
+                || exercise.contains("\n")
+                || exercise.contains("\r")
                 || exercise.equalsIgnoreCase("Select an exercise")) {
 
             exerciseInput.setError("Enter a valid exercise name");
             return;
         }
 
-        if (categories.isEmpty() || categories.contains("\"")) {
+        if (categories.isEmpty() || categories.contains("\"")
+                || categories.contains("\n")
+                || categories.contains("\r")) {
+
             categoryInput.setError("Enter valid categories");
             return;
         }
 
-        // Check for duplicate exercises
-        for (int i = 1; i < exerciseSpinner.getCount(); i++) {
-            String existing =
-                    exerciseSpinner.getItemAtPosition(i).toString();
-
+        for (String existing : exercises) {
             if (existing.equalsIgnoreCase(exercise)) {
                 exerciseInput.setError("Exercise already exists");
                 return;
@@ -259,7 +297,9 @@ public class MainActivity extends AppCompatActivity {
 
             loadExercises();
 
-            exerciseSpinner.setSelection(exerciseSpinner.getCount() - 1);
+            exerciseSpinner.setText(exercise, false);
+
+            resetWorkout();
 
             Toast.makeText(this, "Exercise added",
                     Toast.LENGTH_SHORT).show();
@@ -270,9 +310,20 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private String getSelectedExercise() {
+        String selected = exerciseSpinner.getText().toString().trim();
+
+        for (String exercise : exercises) {
+            if (exercise.equalsIgnoreCase(selected)) {
+                return exercise;
+            }
+        }
+
+        return null;
+    }
+
     private void startWorkout() {
-        if (exerciseSpinner.getSelectedItemPosition() <= 0
-                || currentSet > 0) {
+        if (getSelectedExercise() == null || currentSet > 0) {
             return;
         }
 
@@ -296,6 +347,7 @@ public class MainActivity extends AppCompatActivity {
         workoutDate = new SimpleDateFormat(
                 "yyyy-MM-dd", Locale.US).format(new Date());
 
+        exerciseSpinner.dismissDropDown();
         exerciseSpinner.setEnabled(false);
         plusButton.setEnabled(false);
 
@@ -419,8 +471,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void saveWorkout() {
-        String exercise =
-                exerciseSpinner.getSelectedItem().toString();
+        String exercise = getSelectedExercise();
+
+        if (exercise == null) {
+            return;
+        }
 
         String rows = "";
 
@@ -438,7 +493,6 @@ public class MainActivity extends AppCompatActivity {
             resetWorkout();
 
         } else {
-
             Toast.makeText(this, "Could not save workout",
                     Toast.LENGTH_SHORT).show();
         }
@@ -447,15 +501,14 @@ public class MainActivity extends AppCompatActivity {
     private void updateLastWorkout() {
         lastWorkoutText.setText("");
 
-        if (exerciseSpinner.getSelectedItemPosition() <= 0) {
+        String exercise = getSelectedExercise();
+
+        if (exercise == null) {
             lastWorkoutText.setVisibility(View.GONE);
             return;
         }
 
         lastWorkoutText.setVisibility(View.VISIBLE);
-
-        String exercise =
-                exerciseSpinner.getSelectedItem().toString();
 
         File file = new File(getFilesDir(), "log.csv");
 
@@ -547,7 +600,7 @@ public class MainActivity extends AppCompatActivity {
 
         setEntrySection.setVisibility(View.GONE);
 
-        if (exerciseSpinner.getSelectedItemPosition() > 0) {
+        if (getSelectedExercise() != null) {
             setCountSection.setVisibility(View.VISIBLE);
         } else {
             setCountSection.setVisibility(View.GONE);
@@ -568,9 +621,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void loadExercises() {
         File file = new File(getFilesDir(), "exercises.csv");
-        ArrayList<String> exercises = new ArrayList<>();
 
-        exercises.add("Select an exercise");
+        exercises.clear();
 
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
 
@@ -591,11 +643,8 @@ public class MainActivity extends AppCompatActivity {
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 this,
-                android.R.layout.simple_spinner_item,
-                exercises);
-
-        adapter.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item);
+                android.R.layout.simple_dropdown_item_1line,
+                new ArrayList<>(exercises));
 
         exerciseSpinner.setAdapter(adapter);
     }

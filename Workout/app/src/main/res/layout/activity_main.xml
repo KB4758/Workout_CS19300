@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -12,6 +13,7 @@
         android:orientation="vertical"
         android:padding="20dp">
 
+        <!-- Workout logging page -->
 
         <LinearLayout
             android:id="@+id/logPage"
@@ -39,16 +41,21 @@
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:padding="0dp"
+                    android:gravity="center"
                     android:text="+"
                     android:textSize="26sp"
                     android:contentDescription="Add Exercise" />
 
             </LinearLayout>
 
-            <Spinner
+            <com.example.workout.SearchableDropdown
                 android:id="@+id/exerciseSpinner"
                 android:layout_width="match_parent"
-                android:layout_height="48dp" />
+                android:layout_height="48dp"
+                android:hint="Select or search exercises"
+                android:inputType="textCapWords"
+                android:singleLine="true"
+                android:drawableEnd="@android:drawable/arrow_down_float" />
 
             <LinearLayout
                 android:id="@+id/setCountSection"
@@ -149,6 +156,7 @@
 
         </LinearLayout>
 
+        <!-- Add exercise page -->
 
         <LinearLayout
             android:id="@+id/addExercisePage"
@@ -168,9 +176,11 @@
                     android:id="@+id/exerciseBackButton"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@android:drawable/ic_media_previous"
+                    android:padding="0dp"
                     android:scaleType="center"
+                    android:src="@drawable/ic_back"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    app:tint="?attr/colorControlNormal"
                     android:contentDescription="Back"
                     android:layout_marginEnd="12dp" />
 
