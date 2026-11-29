@@ -28,8 +28,10 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.TreeMap;
 import java.util.Locale;
 import java.text.SimpleDateFormat;
+import java.text.ParseException;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -53,6 +55,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView setLabel;
     private TextView lastWorkoutText;
     private SearchableDropdown historySpinner;
+    private ProgressGraphView historyGraph;
 
     private ProgressBar progressBar;
 
@@ -118,6 +121,7 @@ public class MainActivity extends AppCompatActivity {
         historyPage = findViewById(R.id.historyPage);
         historyRows = findViewById(R.id.historyRows);
         historySpinner = findViewById(R.id.historySpinner);
+        historyGraph = findViewById(R.id.historyGraph);
 
         loadExercises();
 
@@ -717,15 +721,14 @@ public class MainActivity extends AppCompatActivity {
         return null;
     }
 
-    // gets all the sets for the selected exercise instead of just the last workout
+    // gets all the sets instead of just the last workout
     private void loadHistory(String search) {
         historyRows.removeAllViews();
+        historyGraph.setVisibility(View.GONE);
 
         ArrayList<String[]> historySets = new ArrayList<>();
         ArrayList<Integer> setNumbers = new ArrayList<>();
-
         HashMap<String, Integer> setCounts = new HashMap<>();
-
         File file = new File(getFilesDir(), "log.csv");
 
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
@@ -735,25 +738,24 @@ public class MainActivity extends AppCompatActivity {
             while ((line = br.readLine()) != null) {
                 String[] parts = line.split(",");
 
-                if (parts.length == 5
-                        && parts[0].matches("\\d{4}-\\d{2}-\\d{2}")) {
+                if (parts.length == 5 && parts[0].matches("\\d{4}-\\d{2}-\\d{2}")) {
                     historySets.add(parts);
                 }
             }
-
         } catch (IOException e) {
             e.printStackTrace();
             addHistoryMessage("Could not load workout history");
             return;
         }
 
+        updateHistoryGraph(historySets);
+
+        // sort by date first while keeping the sets on the same day in their original order
         historySets.sort((a, b) -> a[0].compareTo(b[0]));
 
         for (String[] set : historySets) {
             String key = set[0] + "," + set[1];
-
             int number = setCounts.getOrDefault(key, 0) + 1;
-
             setCounts.put(key, number);
             setNumbers.add(number);
         }
@@ -763,6 +765,7 @@ public class MainActivity extends AppCompatActivity {
         String selected = getHistoryExercise();
         boolean found = false;
 
+        // go backwards so the newest date and last set are shown first
         for (int i = historySets.size() - 1; i >= 0; i--) {
             String[] set = historySets.get(i);
 
@@ -776,21 +779,57 @@ public class MainActivity extends AppCompatActivity {
             }
 
             String[] dateParts = set[0].split("-");
-
             String shortDate = Integer.parseInt(dateParts[1]) + "/"
-                    + Integer.parseInt(dateParts[2]) + "/"
-                    + dateParts[0].substring(2);
+                    + Integer.parseInt(dateParts[2]) + "/" + dateParts[0].substring(2);
 
-            addHistoryRow(shortDate, set[1],
-                    String.valueOf(setNumbers.get(i)),
+            addHistoryRow(shortDate, set[1], String.valueOf(setNumbers.get(i)),
                     set[3], set[4], false);
-
             found = true;
         }
 
         if (!found) {
             addHistoryMessage("No previous workouts");
         }
+    }
+
+    // shows the graph only when a single exercise is selected
+    private void updateHistoryGraph(ArrayList<String[]> historySets) {
+        String exercise = getHistoryExercise();
+
+        if (exercise == null) {
+            historyGraph.setVisibility(View.GONE);
+            return;
+        }
+
+        TreeMap<Long, Double> data = new TreeMap<>();
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        format.setLenient(false);
+
+        for (String[] set : historySets) {
+            if (!set[1].equals(exercise)) {
+                continue;
+            }
+
+            try {
+                long date = format.parse(set[0]).getTime();
+                double weight = Double.parseDouble(set[3]);
+
+                if (weight < 0 || Double.isNaN(weight) || Double.isInfinite(weight)) {
+                    continue;
+                }
+
+                // keep the highest weight for each date
+                if (!data.containsKey(date) || weight > data.get(date)) {
+                    data.put(date, weight);
+                }
+            } catch (ParseException | NumberFormatException e) {
+                // skip invalid dates or weights
+                continue;
+            }
+        }
+
+        historyGraph.setData(data);
+        historyGraph.setVisibility(View.VISIBLE);
     }
 
     private void addHistoryMessage(String message) {
@@ -800,8 +839,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // creates one horizontal row for each set
-    private void addHistoryRow(String date, String exercise,
-                               String set, String weight,
+    private void addHistoryRow(String date, String exercise, String set, String weight,
                                String reps, boolean header) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -818,6 +856,9 @@ public class MainActivity extends AppCompatActivity {
             View space = new View(this);
             row.addView(space, new LinearLayout.LayoutParams(dp(36), dp(36)));
         } else {
+            /*
+            for later
+
             ImageButton trashButton = new ImageButton(this);
             trashButton.setImageResource(R.drawable.ic_delete);
             trashButton.setBackgroundColor(android.graphics.Color.TRANSPARENT);
@@ -829,6 +870,7 @@ public class MainActivity extends AppCompatActivity {
 
             // not adding the delete listener yet
             row.addView(trashButton, new LinearLayout.LayoutParams(dp(36), dp(36)));
+            */
         }
 
         historyRows.addView(row);

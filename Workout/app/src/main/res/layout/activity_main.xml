@@ -239,6 +239,13 @@
                     android:drawableEnd="@android:drawable/arrow_down_float"
                     android:layout_marginBottom="12dp" />
 
+                <com.example.workout.ProgressGraphView
+                    android:id="@+id/historyGraph"
+                    android:layout_width="match_parent"
+                    android:layout_height="240dp"
+                    android:layout_marginBottom="12dp"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:id="@+id/historyRows"
                     android:layout_width="match_parent"

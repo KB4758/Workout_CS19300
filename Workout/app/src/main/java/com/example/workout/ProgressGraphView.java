@@ -34,16 +34,18 @@ public class ProgressGraphView extends View {
         float density = getResources().getDisplayMetrics().density;
         canvas.save();
         canvas.scale(density, density);
-        canvas.drawColor(Color.WHITE);
+        canvas.drawColor(Color.BLACK);
 
         float left = 50;
         float right = getWidth() / density - 20;
         float top = 25;
         float bottom = getHeight() / density - 45;
 
-        paint.setColor(Color.BLACK);
+        paint.setColor(Color.WHITE);
         paint.setStrokeWidth(1);
         paint.setTextSize(12);
+
+
 
         canvas.drawLine(left, top, left, bottom, paint);
         canvas.drawLine(left, bottom, right, bottom, paint);
@@ -77,7 +79,7 @@ public class ProgressGraphView extends View {
             paint.setColor(Color.LTGRAY);
             canvas.drawLine(left, y, right, y, paint);
 
-            paint.setColor(Color.BLACK);
+            paint.setColor(Color.WHITE);
             canvas.drawText(String.format(Locale.US, "%.0f", step * i),
                     5, y + 4, paint);
         }
@@ -119,7 +121,7 @@ public class ProgressGraphView extends View {
                 new SimpleDateFormat("M/d", Locale.US);
 
 
-        paint.setColor(Color.BLACK);
+        paint.setColor(Color.WHITE);
 
         String start = format.format(new Date(firstDate));
         String end = format.format(new Date(lastDate));
