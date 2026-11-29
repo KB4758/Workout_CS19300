@@ -18,6 +18,8 @@ public class SearchableDropdown extends AppCompatAutoCompleteTextView {
         super(context, attrs, defStyleAttr);
     }
 
+    //the whole point of this class was to override this function, so that when no text is there
+    // it shows everything instead of nothing
     @Override
     public boolean enoughToFilter() {
         return true;

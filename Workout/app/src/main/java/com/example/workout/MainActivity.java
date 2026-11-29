@@ -60,11 +60,13 @@ public class MainActivity extends AppCompatActivity {
 
     private String workoutDate;
 
+    //number of sets vary but the order/format of each set is set which is why I did an array list of a normal String array
     private ArrayList<String[]> pendingSets = new ArrayList<>();
     private ArrayList<String> exercises = new ArrayList<>();
 
     private OnBackPressedCallback pageBackCallback;
 
+    //Creates the main screen at first w all components getting set to the correct XML objects
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -109,6 +111,7 @@ public class MainActivity extends AppCompatActivity {
         exerciseSpinner.setOnClickListener(v -> {
             String text = exerciseSpinner.getText().toString();
 
+            //ArrayAdapter is just how the spinners formats it's contents
             ArrayAdapter<?> adapter =
                     (ArrayAdapter<?>) exerciseSpinner.getAdapter();
 
@@ -119,26 +122,28 @@ public class MainActivity extends AppCompatActivity {
                 filter = "";
             }
 
+            // this part is confusing, but it runs the filter() method on the
+            // adapter's Filter object, which filters through all the exercise names.
+            // it then sets the variable count to how many exercises it found and
+            // runs the lambda and only shows results if there is more than 0 entries (count > 0)
             adapter.getFilter().filter(filter, count -> {
                 if (exerciseSpinner.hasFocus()
                         && exerciseSpinner.isEnabled()
                         && exerciseSpinner.isShown()
                         && exerciseSpinner.getText().toString().equals(text)
                         && count > 0) {
-
                     exerciseSpinner.showDropDown();
                 }
             });
         });
 
-        // Update when the exercise input changes
+        // Updates the history when the exercise input changes
         exerciseSpinner.addTextChangedListener(new TextWatcher() {
 
             @Override
             public void beforeTextChanged(CharSequence s,
                                           int start, int count, int after) {
             }
-
             @Override
             public void onTextChanged(CharSequence s,
                                       int start, int before, int count) {
@@ -146,7 +151,6 @@ public class MainActivity extends AppCompatActivity {
                     resetWorkout();
                 }
             }
-
             @Override
             public void afterTextChanged(Editable s) {
             }
@@ -176,15 +180,17 @@ public class MainActivity extends AppCompatActivity {
             addExercise();
         });
 
+        //this is for dealing with when we press androids back button.
         pageBackCallback = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
                 showLogPage();
             }
         };
-
         getOnBackPressedDispatcher().addCallback(this, pageBackCallback);
 
+        //Allows for the done button on keyboard to start workout instead of needing to press the "Start workout" button.
+        //next few are the same just for the next pages
         setsInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 startWorkout();
@@ -485,20 +491,13 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (addToCsv("log.csv", rows.trim())) {
-
-            Toast.makeText(this, "Workout saved",
-                    Toast.LENGTH_SHORT).show();
-
             hideKeyboard();
             resetWorkout();
-
-        } else {
-            Toast.makeText(this, "Could not save workout",
-                    Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void updateLastWorkout() {
+    //the history part
+    private void updateLastWorkouts() {
         lastWorkoutText.setText("");
 
         String exercise = getSelectedExercise();
@@ -606,7 +605,7 @@ public class MainActivity extends AppCompatActivity {
             setCountSection.setVisibility(View.GONE);
         }
 
-        updateLastWorkout();
+        updateLastWorkouts();
     }
 
     private void hideKeyboard() {
