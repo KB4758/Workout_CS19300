@@ -32,6 +32,8 @@ import java.util.TreeMap;
 import java.util.Locale;
 import java.text.SimpleDateFormat;
 import java.text.ParseException;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -83,6 +85,13 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        getWindow().setStatusBarColor(
+                ContextCompat.getColor(this, R.color.app_background));
+
+        WindowCompat.getInsetsController(
+                getWindow(), getWindow().getDecorView()
+        ).setAppearanceLightStatusBars(false);
+        
         createCsvFile("exercises.csv",
                 "name,category\n" +
                         "Chest Press,Chest\n" +

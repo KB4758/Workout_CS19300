@@ -7,7 +7,8 @@
     android:orientation="vertical"
     android:id="@+id/main"
     android:fitsSystemWindows="true"
-    android:focusableInTouchMode="true">
+    android:focusableInTouchMode="true"
+    android:background="@color/app_background">
     <ScrollView
         android:id="@+id/pageScroll"
         android:layout_width="match_parent"
@@ -46,7 +47,9 @@
                         android:text="+"
                         android:textSize="26sp"
                         android:contentDescription="Add Exercise"
-                        android:id="@+id/plusButton" />
+                        android:id="@+id/plusButton"
+                        app:backgroundTint="@color/graph_line"
+                        android:textColor="@color/app_background"/>
                 </LinearLayout>
                 <com.example.workout.SearchableDropdown
                     android:layout_width="match_parent"
@@ -74,7 +77,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Start Workout"
-                        android:id="@+id/startButton" />
+                        android:id="@+id/startButton"
+                        app:backgroundTint="@color/graph_line"
+                        android:textColor="@color/app_background"/>
                 </LinearLayout>
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -121,13 +126,17 @@
                             android:layout_weight="1"
                             android:text="Back"
                             android:layout_marginEnd="8dp"
-                            android:id="@+id/backButton" />
+                            android:id="@+id/backButton"
+                            app:backgroundTint="@color/graph_line"
+                            android:textColor="@color/app_background"/>
                         <Button
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="2"
                             android:text="Next Set"
-                            android:id="@+id/nextButton" />
+                            android:id="@+id/nextButton"
+                            app:backgroundTint="@color/graph_line"
+                            android:textColor="@color/app_background"/>
                     </LinearLayout>
                 </LinearLayout>
                 <TextView
@@ -162,7 +171,9 @@
                         app:tint="?attr/colorControlNormal"
                         android:contentDescription="Back"
                         android:layout_marginEnd="12dp"
-                        android:id="@+id/exerciseBackButton" />
+                        android:id="@+id/exerciseBackButton"
+                        app:backgroundTint="@color/graph_line"
+                        android:textColor="@color/app_background"/>
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -190,7 +201,9 @@
                     android:layout_height="wrap_content"
                     android:text="Add Exercise"
                     android:layout_marginTop="12dp"
-                    android:id="@+id/addExerciseButton" />
+                    android:id="@+id/addExerciseButton"
+                    app:backgroundTint="@color/graph_line"
+                    android:textColor="@color/app_background"/>
             </LinearLayout>
 
             <!-- History page -->
@@ -218,7 +231,9 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         app:tint="?attr/colorControlNormal"
                         android:contentDescription="Back"
-                        android:layout_marginEnd="12dp" />
+                        android:layout_marginEnd="12dp"
+                        app:backgroundTint="@color/graph_line"
+                        android:textColor="@color/app_background"/>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -262,5 +277,7 @@
         android:layout_marginStart="20dp"
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="12dp"
-        android:id="@+id/historyButton" />
+        android:id="@+id/historyButton"
+        app:backgroundTint="@color/graph_line"
+        android:textColor="@color/app_background"/>
 </LinearLayout>

@@ -2,10 +2,10 @@ package com.example.workout;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.util.AttributeSet;
 import android.view.View;
+import androidx.core.content.ContextCompat;
 
 import java.util.TreeMap;
 import java.util.Map;
@@ -34,18 +34,16 @@ public class ProgressGraphView extends View {
         float density = getResources().getDisplayMetrics().density;
         canvas.save();
         canvas.scale(density, density);
-        canvas.drawColor(Color.BLACK);
+        canvas.drawColor(ContextCompat.getColor(getContext(), R.color.app_background));
 
         float left = 50;
         float right = getWidth() / density - 20;
         float top = 25;
         float bottom = getHeight() / density - 45;
 
-        paint.setColor(Color.WHITE);
+        paint.setColor(ContextCompat.getColor(getContext(), R.color.graph_text));
         paint.setStrokeWidth(1);
         paint.setTextSize(12);
-
-
 
         canvas.drawLine(left, top, left, bottom, paint);
         canvas.drawLine(left, bottom, right, bottom, paint);
@@ -76,10 +74,10 @@ public class ProgressGraphView extends View {
         for (int i = 0; i <= 4; i++) {
             float y = bottom - (bottom - top) * i / 4;
 
-            paint.setColor(Color.LTGRAY);
+            paint.setColor(ContextCompat.getColor(getContext(), R.color.graph_grid));
             canvas.drawLine(left, y, right, y, paint);
 
-            paint.setColor(Color.WHITE);
+            paint.setColor(ContextCompat.getColor(getContext(), R.color.graph_text));
             canvas.drawText(String.format(Locale.US, "%.0f", step * i),
                     5, y + 4, paint);
         }
@@ -88,7 +86,7 @@ public class ProgressGraphView extends View {
         float previousY = 0;
         boolean firstPoint = true;
 
-        paint.setColor(Color.BLUE);
+        paint.setColor(ContextCompat.getColor(getContext(), R.color.graph_line));
         paint.setStrokeWidth(2);
 
         for (Map.Entry<Long, Double> entry : data.entrySet()) {
@@ -121,7 +119,7 @@ public class ProgressGraphView extends View {
                 new SimpleDateFormat("M/d", Locale.US);
 
 
-        paint.setColor(Color.WHITE);
+        paint.setColor(ContextCompat.getColor(getContext(), R.color.graph_text));
 
         String start = format.format(new Date(firstDate));
         String end = format.format(new Date(lastDate));
