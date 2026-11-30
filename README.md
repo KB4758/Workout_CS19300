@@ -21,3 +21,5 @@ Create an Android app that easily stores and displays weights and reps for diffe
 - **XML:** User interface and layout.
 - **CSV:** Local storage for exercises and workout data.
 - **Android Studio:** Development environment.
+
+https://youtu.be/aBm5FerTUVM
